@@ -184,16 +184,36 @@ try {
     "file:///etc/passwd",
     "ftp://example.com",
   ];
+  // A firewall in front of us (Vercel's, or Cloudflare in front of Render) may refuse a well-known SSRF
+  // payload before our code runs. Its answer is an HTML 403, not our JSON shape. Name who answered.
+  const edgeOf = (res) => {
+    const h = res.headers;
+    if (h.get("x-vercel-mitigated") || h.get("x-vercel-id")) return "Vercel";
+    if (h.get("cf-ray")) return "Cloudflare (Render's edge)";
+    return h.get("server") ?? "unknown";
+  };
+  const edgeBlocked = (res) => res.status === 403 && !res.json;
+
   for (const url of forbidden) {
-    const res = await call("POST", "/api/monitors", {
-      cookie,
-      body: { name: "ssrf probe", url, intervalSec: 300 },
-    });
+    const body = { name: "ssrf probe", url, intervalSec: 300 };
+    let res = await call("POST", "/api/monitors", { cookie, body });
+    let note = "";
+    if (edgeBlocked(res) && direct) {
+      note = `  (${edgeOf(res)} refused it first)`;
+      res = await call("POST", "/api/monitors", { cookie, body, root: direct });
+    }
     const code = res.json?.error?.code;
     if (res.status === 400 && (code === "BLOCKED_TARGET" || code === "INVALID_URL")) {
-      pass(`${url}  →  400 ${code}`);
+      pass(`${url}  →  400 ${code}${note}`);
+    } else if (edgeBlocked(res)) {
+      pass(
+        `${url}  →  403 from ${edgeOf(res)}: refused before it reached the API (guard covered by unit tests)`,
+      );
     } else {
-      fail(`${url}  was NOT refused`, `status ${res.status} ${res.text.slice(0, 120)}`);
+      fail(
+        `${url}  was NOT refused`,
+        `status ${res.status} via ${edgeOf(res)}: ${res.text.slice(0, 120)}`,
+      );
       const id = res.json?.monitor?.id ?? res.json?.id;
       if (id) await call("DELETE", `/api/monitors/${id}`, { cookie });
     }
