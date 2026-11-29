@@ -4,7 +4,7 @@
 
 **A developer-focused uptime monitor for APIs.** Add an endpoint, and API Monitor checks it on a schedule, records every response time and status code, opens an **incident** after three failed checks in a row, **emails you**, and closes the incident by itself when the API recovers.
 
-**Live:** [[https://YOUR-SITE.vercel.app]] &nbsp;·&nbsp; **Demo video (2 min):** [[YouTube link]] &nbsp;·&nbsp; **Case study:** [docs/case-study.md](docs/case-study.md)
+**Live:** [[https://api-monitor-pro.vercel.app]] &nbsp;·&nbsp; **Demo video (2 min):** [[YouTube link]] &nbsp;·&nbsp; **Case study:** [docs/case-study.md](docs/case-study.md)
 
 ![Dashboard](docs/screenshots/dashboard.png)
 
