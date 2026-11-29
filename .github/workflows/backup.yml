@@ -1,0 +1,34 @@
+name: Nightly database backup
+
+on:
+  schedule:
+    - cron: "30 20 * * *" # 20:30 UTC = 02:00 in Chennai
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Dump the database (with the Postgres 17 client, matching the server)
+        env:
+          BACKUP_DB_URL: ${{ secrets.BACKUP_DB_URL }}
+        run: |
+          mkdir out
+          docker run --rm -e PGURL="$BACKUP_DB_URL" -v "$PWD/out:/out" postgres:17-alpine \
+            sh -c 'pg_dump "$PGURL" --format=custom --no-owner --file=/out/api-monitor.dump'
+      - name: "Encrypt it (this repository is public: never upload a plain dump)"
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          gpg --batch --yes --pinentry-mode loopback --symmetric --cipher-algo AES256 \
+            --passphrase "$BACKUP_PASSPHRASE" --output out/api-monitor.dump.gpg out/api-monitor.dump
+          rm out/api-monitor.dump
+      - uses: actions/upload-artifact@v4
+        with:
+          name: db-backup-${{ github.run_id }}
+          path: out/api-monitor.dump.gpg
+          retention-days: 7
