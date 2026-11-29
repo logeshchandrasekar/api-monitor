@@ -5,7 +5,10 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://api-monitor-api.onrender.com/api/:path*" },
+    {
+      "source": "/api/:path*",
+      "destination": "https://api-monitor-api-81ve.onrender.com/api/:path*"
+    },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ],
   "headers": [
